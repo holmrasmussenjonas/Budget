@@ -1,0 +1,56 @@
+BUDGET – PC, TABLET OG TELEFON
+==============================
+
+HVOR LIGGER DINE DATA?
+- Programmet gemmer automatisk alle ændringer i browseren på den enhed, du bruger.
+- Din fælles database er filen Budget_database.json på din PRIVATE OneDrive.
+- Programfilerne indeholder ingen data. Det gælder også, hvis de lægges på internettet.
+
+1) LÆG PROGRAMMET ONLINE (én gang)
+   På iPhone og iPad kan en HTML-fil ikke køres direkte fra Filer eller OneDrive (den vises kun
+   som forhåndsvisning). Programmet skal derfor åbnes fra en https-adresse. Gratis forslag:
+   GitHub Pages
+   a. Opret en gratis konto på github.com.
+   b. Klik "New repository", fx med navnet "budget", og vælg "Public".
+   c. Vælg "Add file" > "Upload files" og upload ALLE filer fra zip-filen
+      (index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png). Klik "Commit".
+   d. Gå til Settings > Pages > Branch: "main" / "(root)" > Save.
+   e. Efter et par minutter ligger programmet på https://DITBRUGERNAVN.github.io/budget/
+   Kun programkoden bliver offentlig. Dine tal kommer aldrig på GitHub.
+
+2) FLYT DINE NUVÆRENDE DATA TIL PRIVAT ONEDRIVE (én gang)
+   a. Kopiér din nuværende Budget_database.json (fra den mappe, Start Budget.bat bruger)
+      til en mappe på din PRIVATE OneDrive, fx OneDrive\Budget\.
+      Du kan også klikke "Gem til fil" i den gamle version, hvis den allerede har knappen.
+   b. Slet den gamle kopi på firmaets OneDrive, når du har kontrolleret, at alt virker.
+
+3) TELEFON OG TABLET
+   a. Installér OneDrive-appen og log ind med din PRIVATE Microsoft-konto.
+   b. Åbn adressen fra trin 1:
+      - iPhone/iPad (Safari): Del-knappen > "Føj til hjemmeskærm"
+      - Android (Chrome): menuen ⋮ > "Installer app" / "Føj til startskærm"
+   c. Åbn appen fra hjemmeskærmen > "Hent fra fil" > OneDrive > Budget_database.json.
+
+4) DAGLIG BRUG – SYNKRONISERING
+   * Når du STARTER på en enhed: klik "Hent fra fil" og vælg filen på OneDrive.
+   * Når du er FÆRDIG: klik "Gem til fil".
+     - Telefon/tablet: Del-menuen åbnes. Vælg OneDrive (eller "Gem i Filer" > OneDrive),
+       vælg mappen Budget og overskriv/erstat den eksisterende fil.
+     - PC: filen downloades. Flyt den til OneDrive\Budget og erstat den gamle,
+       eller brug "Forbind fil" (se nedenfor).
+   * Statuslinjen viser "● Ændringer er ikke gemt til fil", indtil du har gemt.
+   * Programmet advarer dig, hvis du henter en fil, der er ÆLDRE end dataene på enheden.
+
+5) PC MED EDGE/CHROME – AUTOMATISK GEM (valgfrit)
+   Klik "Forbind fil (auto-gem)" og vælg Budget_database.json i din PRIVATE OneDrive-mappe.
+   Herefter gemmes hver ændring direkte i filen. Når du skifter tilbage til fanen, henter
+   programmet automatisk nyere data, som er gemt fra telefonen.
+   Edge/Chrome spørger én gang pr. session, om programmet må redigere filen.
+
+GODT AT VIDE
+- iPhone/iPad kan slette data fra hjemmesider, der ikke har været brugt i længere tid.
+  Brug programmet fra hjemmeskærmen og klik "Gem til fil" efter hver ændring. Så er
+  OneDrive-filen altid din sikkerhedskopi.
+- Arbejd kun på én enhed ad gangen (hent > ret > gem). Ellers overskriver den ene enhed den anden.
+- På touchskærme åbner du en budgetpost, betaling eller investering med et DOBBELTTRYK.
+- Start Budget.bat på pc'en virker stadig som før.
