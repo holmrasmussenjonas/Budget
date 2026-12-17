@@ -7,7 +7,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Budget">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -130,8 +129,8 @@ canvas{touch-action:pan-y}
   td{padding:8px}
 }
 @media (max-width:760px){
-  body{font-size:15px}
-  header{padding:8px 10px calc(8px) 10px;gap:8px;padding-top:max(8px,env(safe-area-inset-top))}
+  body{font-size:15px;overflow-x:hidden}
+  header{padding:8px 10px;gap:8px;padding-top:max(8px,env(safe-area-inset-top))}
   header h1{font-size:18px}
   header .sub{display:none}
   .dbstatus{order:3;flex-basis:100%;min-width:0}
@@ -144,7 +143,6 @@ canvas{touch-action:pan-y}
   .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
   .tablewrap{max-height:none;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .two>div,.charts2>div,.two,.charts2{min-width:0}
-  body{overflow-x:hidden}
   .toolbar{gap:8px}
   .toolbar .spacer{display:none}
   #mSum{flex-basis:100%}
@@ -163,9 +161,9 @@ canvas{touch-action:pan-y}
   <h1>Budget</h1><span class="sub">Budgettering og cashflow</span>
   <div id="dbStatus" class="dbstatus">Indlæser database…</div>
   <div class="hbtn">
-    <button id="btnDbSave" type="button" title="Gem alle data som Budget_database.json – fx på din private OneDrive">Gem til fil</button>
-    <button id="btnDbLoad" type="button" title="Hent data fra en Budget_database.json – fx fra din private OneDrive">Hent fra fil</button>
-    <button id="btnConnect" type="button" hidden title="Kun pc (Edge/Chrome): gem automatisk direkte i en fil i din private OneDrive-mappe">Forbind fil (auto-gem)</button>
+    <button id="btnDbSave" type="button" title="Gem alle data som Budget_database_ÅÅÅÅ-MM-DD_TT-MM.json – fx på OneDrive/Google Drev">Gem til fil</button>
+    <button id="btnDbLoad" type="button" title="Hent data fra en gemt databasefil">Hent fra fil</button>
+    <button id="btnConnect" type="button" hidden title="Kun pc (Edge/Chrome): gem automatisk direkte i en fil">Forbind fil (auto-gem)</button>
     <button id="btnExport" type="button">CSV</button>
     <input id="impFile" type="file" hidden>
   </div>
@@ -624,7 +622,6 @@ function readFileDb() { return fileHandle.getFile().then(function (f) { return f
 function writeFileDb(text) { return fileHandle.createWritable().then(function (w) { return w.write(text).then(function () { return w.close(); }); }); }
 function hasData(d) { return d.poster.length || d.invKonti.length || d.saldoLog.length; }
 function summary(d) { return (d.gemt ? 'sidst gemt ' + d.gemt : 'aldrig gemt') + ' – ' + d.poster.length + ' budgetposter, ' + d.invKonti.length + ' investeringer'; }
-/* Afstem browserens data med den forbundne fil (filen er den fælles kilde på OneDrive) */
 function syncWithFile(ask) {
   return readFileDb().then(function (fd) {
     fileOk = true;
@@ -640,7 +637,7 @@ function syncWithFile(ask) {
 function connectFile() {
   var p, types = [{ description: 'Budget database', accept: { 'application/json': ['.json'] } }];
   if (fileHandle) p = fileHandle.requestPermission({ mode: 'readwrite' }).then(function (x) { if (x !== 'granted') throw new Error('Adgang til databasefilen blev ikke givet.'); });
-  else if (confirm('Vælg den databasefil, der skal gemmes automatisk i – fx Budget_database.json i din PRIVATE OneDrive-mappe.\n\nOK = vælg en eksisterende fil\nAnnuller = opret en ny fil (med dataene fra browseren)'))
+  else if (confirm('Vælg den databasefil, der skal gemmes automatisk i – fx i din PRIVATE OneDrive-mappe.\n\nOK = vælg en eksisterende fil\nAnnuller = opret en ny fil (med dataene fra browseren)'))
     p = window.showOpenFilePicker({ types: types }).then(function (h) { fileHandle = h[0]; return fileHandle.requestPermission({ mode: 'readwrite' }); })
       .then(function (x) { if (x !== 'granted') throw new Error('Adgang til databasefilen blev ikke givet.'); });
   else p = window.showSaveFilePicker({ suggestedName: 'Budget_database.json', types: types }).then(function (h) { fileHandle = h; return writeFileDb(serialize(db)); });
@@ -648,10 +645,9 @@ function connectFile() {
     .then(function () { $('btnConnect').hidden = true; setStatus(); renderAll(); })
     .catch(function (e) { fileOk = false; if (e && e.name !== 'AbortError') alert(e.message || e); });
 }
-/* Gem til fil: på telefon/tablet åbnes Del-menuen (vælg OneDrive / "Gem i Filer"), på pc downloades filen */
 function exportDb() {
   if (!needDb()) return;
-  var text = serialize(db), name = 'Budget_database.json', file = null;
+  var text = serialize(db), name = 'Budget_database_' + nowStr().replace(' ', '_').replace(':', '-') + '.json', file = null;
   var done = function () { meta.dirty = false; meta.syncTxt = 'Gemt til fil ' + nowStr(); saveMeta(); setStatus(); };
   var download = function () {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
@@ -719,7 +715,6 @@ function poll() {
   }).catch(function () {});
 }
 function needDb() { if (mode === 'none') { alert('Dataene er ikke indlæst endnu – vent et øjeblik og prøv igen.'); return false; } return true; }
-/* Dobbeltklik med mus – dobbelttryk på touchskærm (iPhone/iPad fyrer ikke altid dblclick) */
 function onOpen(el, sel, fn) {
   var last = 0, lastEl = null, fired = 0;
   el.addEventListener('dblclick', function (ev) { var t = ev.target.closest(sel); if (!t || Date.now() - fired < 700) return; fired = Date.now(); fn(t, ev); });
@@ -1734,8 +1729,8 @@ function start() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
   loadLocal().then(function () {
     setStatus(); renderAll();
-    if (!hasData(db)) banner('Velkommen! Har du allerede data, så klik <b>Hent fra fil</b> og vælg din <b>Budget_database.json</b> på din private OneDrive. Ellers start med <b>Afstem med bank…</b> på fanen Cashflow.');
-    else if (meta.dirty) banner('Husk at klikke <b>Gem til fil</b>, når du er færdig – så kan dine andre enheder hente ændringerne fra OneDrive.');
+    if (!hasData(db)) banner('Velkommen! Har du allerede data, så klik <b>Hent fra fil</b> og vælg din nyeste databasefil. Ellers start med <b>Afstem med bank…</b> på fanen Cashflow.');
+    else if (meta.dirty) banner('Husk at klikke <b>Gem til fil</b>, når du er færdig – så kan dine andre enheder hente ændringerne.');
     if (!window.showOpenFilePicker || matchMedia('(pointer:coarse)').matches) return;
     $('btnConnect').hidden = false;
     return idbGet('dbHandle').then(function (h) {
@@ -1743,7 +1738,6 @@ function start() {
       return h.queryPermission({ mode: 'readwrite' }).then(function (p) { if (p === 'granted') return syncWithFile(false).then(function () { $('btnConnect').hidden = true; }); });
     });
   }).catch(function (e) { setStatus('Kunne ikke indlæse data'); banner('Kunne ikke indlæse dataene i browseren: ' + esc(e.message || e), true); });
-  /* når vinduet får fokus igen: hent nyere data fra den forbundne fil (fx ændret fra telefonen via OneDrive) */
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || !fileOk || pending > 0 || anyDialogOpen()) return;
     readFileDb().then(function (fd) {
