@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Budget">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -86,6 +87,12 @@
   .pinfo{background:#f6f8fa;border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin-bottom:10px;font-size:13px;line-height:1.6}
   .diff{display:block;font-size:11px;color:#8a6d00}
   #payBody tr{cursor:default}
+  .badge.ufb{background:#fff0d6;color:#8a5300}
+  .badge.ufo{background:#f3e3ff;color:#6a1b9a}
+  tr.ekrow td{background:#fffaf0}
+  #ufbBody tr[data-ek],#ufbBody tr[data-key]{cursor:pointer;user-select:none}
+  #aRows input{width:100%;min-width:0}
+  #aRows td{padding:3px 4px}
   th.sortable{cursor:pointer;user-select:none}
   th.sortable:hover{background:#d6dde6}
   th .arr{font-size:11px;color:var(--blue);margin-left:3px}
@@ -129,8 +136,8 @@ canvas{touch-action:pan-y}
   td{padding:8px}
 }
 @media (max-width:760px){
-  body{font-size:15px;overflow-x:hidden}
-  header{padding:8px 10px;gap:8px;padding-top:max(8px,env(safe-area-inset-top))}
+  body{font-size:15px}
+  header{padding:8px 10px calc(8px) 10px;gap:8px;padding-top:max(8px,env(safe-area-inset-top))}
   header h1{font-size:18px}
   header .sub{display:none}
   .dbstatus{order:3;flex-basis:100%;min-width:0}
@@ -143,6 +150,7 @@ canvas{touch-action:pan-y}
   .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
   .tablewrap{max-height:none;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .two>div,.charts2>div,.two,.charts2{min-width:0}
+  body{overflow-x:hidden}
   .toolbar{gap:8px}
   .toolbar .spacer{display:none}
   #mSum{flex-basis:100%}
@@ -161,9 +169,9 @@ canvas{touch-action:pan-y}
   <h1>Budget</h1><span class="sub">Budgettering og cashflow</span>
   <div id="dbStatus" class="dbstatus">Indlæser database…</div>
   <div class="hbtn">
-    <button id="btnDbSave" type="button" title="Gem alle data som Budget_database_ÅÅÅÅ-MM-DD_TT-MM.json – fx på OneDrive/Google Drev">Gem til fil</button>
-    <button id="btnDbLoad" type="button" title="Hent data fra en gemt databasefil">Hent fra fil</button>
-    <button id="btnConnect" type="button" hidden title="Kun pc (Edge/Chrome): gem automatisk direkte i en fil">Forbind fil (auto-gem)</button>
+    <button id="btnDbSave" type="button" title="Gem alle data som Budget_database.json – fx på din private OneDrive">Gem til fil</button>
+    <button id="btnDbLoad" type="button" title="Hent data fra en Budget_database.json – fx fra din private OneDrive">Hent fra fil</button>
+    <button id="btnConnect" type="button" hidden title="Kun pc (Edge/Chrome): gem automatisk direkte i en fil i din private OneDrive-mappe">Forbind fil (auto-gem)</button>
     <button id="btnExport" type="button">CSV</button>
     <input id="impFile" type="file" hidden>
   </div>
@@ -205,6 +213,7 @@ canvas{touch-action:pan-y}
     <button id="mNext" type="button" title="Næste måned">▶</button>
     <button id="mToday" type="button">Denne måned</button>
     <label style="flex-direction:row;align-items:center;gap:6px;font-size:13px;color:#333"><input type="checkbox" id="mOverdue" checked> Vis forfaldne ubetalte fra tidligere måneder</label>
+    <button id="btnEkNy1" type="button" class="primary" title="Registrér en udgift (eller indtægt), der ikke er i budgettet">+ Uden for budget</button>
     <span class="spacer"></span>
     <div id="mSum" style="font-size:13px"></div>
   </div>
@@ -214,7 +223,7 @@ canvas{touch-action:pan-y}
       <tbody id="payBody"></tbody>
     </table>
   </div>
-  <p class="hint">Sæt flueben, når betalingen er gennemført – så åbner et vindue, hvor du indtaster det faktiske beløb. Indestående på fanen Cashflow opdateres automatisk. Dobbeltklik (dobbelttryk på mobil) på en betalt linje for at rette beløbet.</p>
+  <p class="hint">Sæt flueben, når betalingen er gennemført – så åbner et vindue, hvor du indtaster det faktiske beløb. Indestående på fanen Cashflow opdateres automatisk. Dobbeltklik (dobbelttryk på mobil) på en betalt linje for at rette beløbet. Udgifter uden for budget registreres med knappen <b>+ Uden for budget</b> og vises med orange markering.</p>
 
   <h2>Budgetposter</h2>
   <div class="toolbar"><label>Søg<input id="pSearch" placeholder="Navn, kategori …"></label><span style="display:flex;align-items:center;gap:6px;font-size:13px">Kalenderår <button id="pyPrev" type="button" title="Forrige år">◀</button><b id="pYear"></b><button id="pyNext" type="button" title="Næste år">▶</button></span></div>
@@ -243,6 +252,7 @@ canvas{touch-action:pan-y}
     <div class="card"><div class="k" id="cEndK">Forventet saldo ved årets slut</div><div class="v" id="cEnd">–</div><div class="s" id="cEndDato"></div></div>
     <div class="card"><div class="k">Laveste forventede saldo</div><div class="v" id="cMin">–</div><div class="s" id="cMinDato"></div></div>
     <div class="card"><div class="k">Forfaldne ubetalte</div><div class="v" id="cDue">–</div><div class="s" id="cDueN"></div></div>
+    <div class="card"><div class="k" id="cUfbK">Uden for budget</div><div class="v" id="cUfb">–</div><div class="s" id="cUfbS"></div></div>
   </div>
   <div class="chartwrap"><canvas id="chart"></canvas><div id="tip"></div></div>
 
@@ -250,10 +260,10 @@ canvas{touch-action:pan-y}
     <div>
       <h2>Forecast pr. måned – <span id="fYearH"></span></h2>
       <div class="tablewrap" style="max-height:none">
-        <table><thead><tr><th>Måned</th><th class="n">Indtægter</th><th class="n">Udgifter</th><th class="n">Netto</th><th class="n">Saldo ultimo</th><th class="n">Laveste saldo</th></tr></thead><tbody id="fMonthBody"></tbody><tfoot id="fMonthFoot"></tfoot></table>
+        <table><thead><tr><th>Måned</th><th class="n">Indtægter</th><th class="n">Udgifter</th><th class="n">Netto</th><th class="n" title="Ikke-budgetteret + uforklaret + afvigelse på betalte budgetposter">Uden for budget</th><th class="n">Saldo ultimo</th><th class="n">Laveste saldo</th></tr></thead><tbody id="fMonthBody"></tbody><tfoot id="fMonthFoot"></tfoot></table>
       </div>
-      <p class="hint">Indtægter/udgifter/netto = alle betalinger med forfald i måneden (betalte med faktisk beløb, øvrige med budgetteret beløb). Saldo ultimo beregnes fra indestående nu og vises kun for indeværende og kommende måneder.</p>
-      <h2>Realiseret cashflow (betalte poster)</h2>
+      <p class="hint">Indtægter/udgifter/netto = alle betalinger med forfald i måneden (betalte med faktisk beløb, øvrige med budgetteret beløb). Poster uden for budget er medtaget med det registrerede beløb. "Uden for budget" = ikke-budgetterede + uforklarede poster + afvigelser på betalte budgetposter (minus = dyrere end budget). Saldo ultimo beregnes fra indestående nu og vises kun for indeværende og kommende måneder.</p>
+      <h2>Realiseret cashflow (betalte poster og poster uden for budget)</h2>
       <div class="tablewrap" style="max-height:none">
         <table><thead><tr><th>Måned</th><th class="n">Indtægter</th><th class="n">Udgifter</th><th class="n">Netto</th><th class="n">Antal betalinger</th></tr></thead><tbody id="realBody"></tbody></table>
       </div>
@@ -265,6 +275,18 @@ canvas{touch-action:pan-y}
       </div>
     </div>
   </div>
+  <h2>Uden for budget – <span id="uYearH"></span></h2>
+  <div class="toolbar">
+    <div class="seg" id="uArt"><button type="button" data-v="alle" class="on">Alle</button><button type="button" data-v="ikke">Ikke-budgetteret</button><button type="button" data-v="uforklaret">Uforklaret</button><button type="button" data-v="over">Afvigelse på budgetposter</button></div>
+    <span class="spacer"></span>
+    <button id="btnEkNy2" type="button" class="primary">+ Registrér uden for budget</button>
+    <button id="btnUfbCsv" type="button">Eksportér (CSV)</button>
+  </div>
+  <div class="tablewrap" style="max-height:440px">
+    <table><thead id="ufbHead"></thead><tbody id="ufbBody"></tbody><tfoot id="ufbFoot"></tfoot></table>
+  </div>
+  <p class="hint">Afvigelse: minus = det har kostet mere end budgetteret (eller givet mindre indtægt). Ikke-budgetteret = udgifter registreret med "+ Uden for budget". Uforklaret = difference fundet ved "Afstem med bank…". Dobbeltklik (dobbelttryk på mobil) på en linje for at rette den – fx for at give et uforklaret beløb en kategori og en tekst.</p>
+
   <h2>Ændringer i indestående</h2>
   <div class="tablewrap" style="max-height:260px">
     <table><thead><tr><th>Tidspunkt</th><th>Hændelse</th><th class="n">Ændring</th><th class="n">Indestående</th></tr></thead><tbody id="logBody"></tbody></table>
@@ -276,6 +298,7 @@ canvas{touch-action:pan-y}
   <div class="toolbar">
     <span class="yearnav">Kalenderår <button id="kyPrev" type="button" title="Forrige år">◀</button><b id="kYear" style="min-width:44px;text-align:center"></b><button id="kyNext" type="button" title="Næste år">▶</button></span>
     <div class="seg" id="kType"><button type="button" data-v="alle" class="on">Alle (netto)</button><button type="button" data-v="udgift">Udgifter</button><button type="button" data-v="indtaegt">Indtægter</button></div>
+    <div class="seg" id="kView"><button type="button" data-v="mdr" class="on">Beløb pr. måned</button><button type="button" data-v="bud">Budget vs. faktisk</button></div>
     <label style="flex-direction:row;align-items:center;gap:6px;font-size:13px;color:#333"><input type="checkbox" id="kPosts"> Vis budgetposter under hver kategori</label>
     <span class="spacer"></span>
     <button id="btnKatCsv" type="button">Eksportér kategorier (CSV)</button>
@@ -283,7 +306,7 @@ canvas{touch-action:pan-y}
   <div class="tablewrap" style="max-height:70vh">
     <table id="katTable"><thead id="katHead"></thead><tbody id="katBody"></tbody><tfoot id="katFoot"></tfoot></table>
   </div>
-  <p class="hint">Summen af alle betalinger pr. kategori pr. måned og for hele kalenderåret (betalte med faktisk beløb, øvrige med budgetteret beløb; delte udgifter med halvdelen). Klik på en kolonneoverskrift for at sortere. Klik på en kategori for at folde budgetposterne ud.</p>
+  <p class="hint" id="kHint">Summen af alle betalinger pr. kategori pr. måned og for hele kalenderåret (betalte med faktisk beløb, øvrige med budgetteret beløb; delte udgifter med halvdelen). Klik på en kolonneoverskrift for at sortere. Klik på en kategori for at folde budgetposterne ud.</p>
 </section>
 
 <!-- ===================== FANE 4: INVESTERINGER ===================== -->
@@ -409,17 +432,50 @@ canvas{touch-action:pan-y}
 </dialog>
 
 <!-- ===================== DIALOG: AFSTEM ===================== -->
-<dialog id="afstemDlg" style="width:min(460px,95vw)">
+<dialog id="afstemDlg" style="width:min(620px,95vw)">
   <div class="dlghead">Afstem indestående med banken</div>
   <div class="dlgbody">
     <div class="grid" style="grid-template-columns:1fr 1fr">
       <label>Faktisk indestående (kr.)<input id="aBeloeb" class="amt" inputmode="decimal"></label>
       <label>Pr. dato<input id="aDato" type="date"></label>
     </div>
-    <p class="hint">Brug dette, når du starter, og når du vil rette saldoen til det, der står i netbanken. Husk at sætte flueben ved de betalinger, der allerede er trukket.</p>
+    <p class="hint">Brug dette, når du starter, og når du vil rette saldoen til det, der står i netbanken. Husk at sætte flueben ved de betalinger, der allerede er trukket – ellers tælles de med i differencen.</p>
+    <div class="pinfo" id="aInfo"></div>
+    <div id="aSplitWrap" hidden>
+      <label style="flex-direction:row;align-items:center;gap:6px;font-size:13px;color:#333"><input type="checkbox" id="aReg" class="chk"> Registrér differencen som poster uden for budget</label>
+      <div id="aSplit">
+        <p class="hint">Ved du, hvad pengene er gået til, kan du fordele differencen på kategorier. Resten registreres som <b>uforklaret</b> (kategori "Uforklaret").</p>
+        <div class="tablewrap" style="max-height:220px"><table><thead><tr><th>Tekst</th><th>Kategori</th><th class="n">Beløb (kr.)</th><th></th></tr></thead><tbody id="aRows"></tbody></table></div>
+        <div class="btnrow" style="margin-top:6px"><button id="aAddRow" type="button">+ Fordel på kategori</button><span id="aRest" style="font-size:13px"></span></div>
+      </div>
+    </div>
     <div class="btnrow">
       <button id="btnAfstemOk" type="button" class="primary">Gem indestående</button>
       <button id="btnAfstemCancel" type="button">Annuller</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ===================== DIALOG: UDEN FOR BUDGET ===================== -->
+<dialog id="ekDlg" style="width:min(560px,95vw)">
+  <div class="dlghead" id="ekTitle">Registrér uden for budget</div>
+  <div class="dlgbody">
+    <div class="pinfo" id="ekInfo" hidden></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <label>Type<select id="ekType"><option value="udgift">Udgift</option><option value="indtaegt">Indtægt</option></select></label>
+      <label>Art<select id="ekArt"><option value="ikke">Ikke-budgetteret (kendt)</option><option value="uforklaret">Uforklaret</option></select></label>
+      <label>Beløb (kr.) *<input id="ekBeloeb" class="amt" inputmode="decimal" placeholder="0,00"></label>
+      <label>Dato *<input id="ekDato" type="date"></label>
+      <label>Tekst *<input id="ekNavn" placeholder="fx Tandlæge, cykelreparation"></label>
+      <label>Kategori<input id="ekKat" list="katList" placeholder="fx Sundhed"></label>
+      <label class="wide">Note<input id="ekNote"></label>
+    </div>
+    <p class="hint" id="ekHint"></p>
+    <div class="btnrow">
+      <button id="btnEkSave" type="button" class="primary">Gem</button>
+      <span class="spacer"></span>
+      <button id="btnEkDelete" type="button" class="danger">Slet</button>
+      <button id="btnEkCancel" type="button">Annuller</button>
     </div>
   </div>
 </dialog>
@@ -461,7 +517,7 @@ var saveChain = Promise.resolve(), pending = 0;
 var editId = null;
 
 /* ---------------- hjælpere ---------------- */
-function emptyDb() { return { rev: 0, app: 'Budget', version: 1, gemt: '', naesteId: 1, saldo: 0, saldoDato: '', poster: [], betalinger: {}, saldoLog: [], invKonti: [], invReg: {}, naesteInvId: 1 }; }
+function emptyDb() { return { rev: 0, app: 'Budget', version: 1, gemt: '', naesteId: 1, saldo: 0, saldoDato: '', poster: [], betalinger: {}, saldoLog: [], invKonti: [], invReg: {}, naesteInvId: 1, ekstra: [], naesteEkId: 1 }; }
 function p2(n) { return String(n).padStart(2, '0'); }
 function isoDate(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
 function nowStr() { var d = new Date(); return isoDate(d) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
@@ -586,6 +642,12 @@ function normDb(raw) {
   d.naesteInvId = Math.max(maxI + 1, Number(raw.naesteInvId) || 1);
   var max = 0; d.poster.forEach(function (p) { max = Math.max(max, parseInt(p.id, 10) || 0); });
   d.naesteId = Math.max(max + 1, Number(raw.naesteId) || 1);
+  d.ekstra = Array.isArray(raw.ekstra) ? raw.ekstra.map(function (e) {
+    return { id: String(e.id), dato: String(e.dato || ''), beloeb: Number(e.beloeb) || 0, navn: String(e.navn || ''), kategori: String(e.kategori || ''),
+      note: String(e.note || ''), art: e.art === 'uforklaret' ? 'uforklaret' : 'ikke', saldoEff: e.saldoEff !== false, oprettet: String(e.oprettet || '') };
+  }).filter(function (e) { return /^\d{4}-\d{2}-\d{2}$/.test(e.dato); }) : [];
+  var maxE = 0; d.ekstra.forEach(function (e) { maxE = Math.max(maxE, parseInt(e.id, 10) || 0); });
+  d.naesteEkId = Math.max(maxE + 1, Number(raw.naesteEkId) || 1);
   return d;
 }
 function normAfvig(a) {
@@ -595,7 +657,7 @@ function normAfvig(a) {
 }
 function serialize(d) {
   return JSON.stringify({ rev: d.rev, app: 'Budget', version: 1, gemt: d.gemt, naesteId: d.naesteId, saldo: d.saldo, saldoDato: d.saldoDato,
-    poster: d.poster, betalinger: d.betalinger, saldoLog: d.saldoLog, invKonti: d.invKonti, invReg: d.invReg, naesteInvId: d.naesteInvId }, null, 1);
+    poster: d.poster, betalinger: d.betalinger, saldoLog: d.saldoLog, invKonti: d.invKonti, invReg: d.invReg, naesteInvId: d.naesteInvId, ekstra: d.ekstra, naesteEkId: d.naesteEkId }, null, 1);
 }
 function loadServer() {
   return api('GET', '/api/db').then(function (r) { if (!r.ok) throw new Error('Kunne ikke hente databasen (' + r.status + ')'); return r.text(); })
@@ -620,8 +682,9 @@ function loadLocal() {
 }
 function readFileDb() { return fileHandle.getFile().then(function (f) { return f.text(); }).then(function (t) { return normDb(t.trim() ? JSON.parse(t) : {}); }); }
 function writeFileDb(text) { return fileHandle.createWritable().then(function (w) { return w.write(text).then(function () { return w.close(); }); }); }
-function hasData(d) { return d.poster.length || d.invKonti.length || d.saldoLog.length; }
-function summary(d) { return (d.gemt ? 'sidst gemt ' + d.gemt : 'aldrig gemt') + ' – ' + d.poster.length + ' budgetposter, ' + d.invKonti.length + ' investeringer'; }
+function hasData(d) { return d.poster.length || d.invKonti.length || d.saldoLog.length || d.ekstra.length; }
+function summary(d) { return (d.gemt ? 'sidst gemt ' + d.gemt : 'aldrig gemt') + ' – ' + d.poster.length + ' budgetposter, ' + d.invKonti.length + ' investeringer' + (d.ekstra.length ? ', ' + d.ekstra.length + ' poster uden for budget' : ''); }
+/* Afstem browserens data med den forbundne fil (filen er den fælles kilde på OneDrive) */
 function syncWithFile(ask) {
   return readFileDb().then(function (fd) {
     fileOk = true;
@@ -637,7 +700,7 @@ function syncWithFile(ask) {
 function connectFile() {
   var p, types = [{ description: 'Budget database', accept: { 'application/json': ['.json'] } }];
   if (fileHandle) p = fileHandle.requestPermission({ mode: 'readwrite' }).then(function (x) { if (x !== 'granted') throw new Error('Adgang til databasefilen blev ikke givet.'); });
-  else if (confirm('Vælg den databasefil, der skal gemmes automatisk i – fx i din PRIVATE OneDrive-mappe.\n\nOK = vælg en eksisterende fil\nAnnuller = opret en ny fil (med dataene fra browseren)'))
+  else if (confirm('Vælg den databasefil, der skal gemmes automatisk i – fx Budget_database.json i din PRIVATE OneDrive-mappe.\n\nOK = vælg en eksisterende fil\nAnnuller = opret en ny fil (med dataene fra browseren)'))
     p = window.showOpenFilePicker({ types: types }).then(function (h) { fileHandle = h[0]; return fileHandle.requestPermission({ mode: 'readwrite' }); })
       .then(function (x) { if (x !== 'granted') throw new Error('Adgang til databasefilen blev ikke givet.'); });
   else p = window.showSaveFilePicker({ suggestedName: 'Budget_database.json', types: types }).then(function (h) { fileHandle = h; return writeFileDb(serialize(db)); });
@@ -645,9 +708,10 @@ function connectFile() {
     .then(function () { $('btnConnect').hidden = true; setStatus(); renderAll(); })
     .catch(function (e) { fileOk = false; if (e && e.name !== 'AbortError') alert(e.message || e); });
 }
+/* Gem til fil: på telefon/tablet åbnes Del-menuen (vælg OneDrive / "Gem i Filer"), på pc downloades filen */
 function exportDb() {
   if (!needDb()) return;
-  var text = serialize(db), name = 'Budget_database_' + nowStr().replace(' ', '_').replace(':', '-') + '.json', file = null;
+  var text = serialize(db), name = 'Budget_database.json', file = null;
   var done = function () { meta.dirty = false; meta.syncTxt = 'Gemt til fil ' + nowStr(); saveMeta(); setStatus(); };
   var download = function () {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
@@ -707,7 +771,7 @@ function doSave() {
     }).then(function () { saveMeta(); setStatus(); });
   return Promise.reject(new Error('Ingen database forbundet.'));
 }
-function anyDialogOpen() { return $('postDlg').open || $('afstemDlg').open || $('payDlg').open || $('invDlg').open; }
+function anyDialogOpen() { return $('postDlg').open || $('afstemDlg').open || $('payDlg').open || $('invDlg').open || $('ekDlg').open; }
 function poll() {
   if (mode !== 'server' || pending > 0 || anyDialogOpen()) return;
   api('GET', '/api/rev').then(function (r) { return r.json(); }).then(function (j) {
@@ -715,6 +779,7 @@ function poll() {
   }).catch(function () {});
 }
 function needDb() { if (mode === 'none') { alert('Dataene er ikke indlæst endnu – vent et øjeblik og prøv igen.'); return false; } return true; }
+/* Dobbeltklik med mus – dobbelttryk på touchskærm (iPhone/iPad fyrer ikke altid dblclick) */
 function onOpen(el, sel, fn) {
   var last = 0, lastEl = null, fired = 0;
   el.addEventListener('dblclick', function (ev) { var t = ev.target.closest(sel); if (!t || Date.now() - fired < 700) return; fired = Date.now(); fn(t, ev); });
@@ -835,7 +900,7 @@ function monthlyAvg(p) { var m = GENT[p.gentag].m; return m ? signed(p, effAmt(p
     }).join('') + '<tr class="total"><td colspan="7">I alt (pr. måned: gennemsnit af aktive gentagne poster · år: alle viste poster i ' + pYear + ')</td>' +
       '<td class="n ' + (sumM >= 0 ? 'pos' : 'negv') + '">' + kr(sumM) + '</td><td class="n ' + (sumY >= 0 ? 'pos' : 'negv') + '">' + kr(r2(sumY)) + '</td></tr>'
       : '<tr><td colspan="9" class="empty">Ingen budgetposter endnu – opret den første ovenfor.</td></tr>';
-    var kats = {}; db.poster.forEach(function (p) { if (p.kategori) kats[p.kategori] = 1; });
+    var kats = { 'Uforklaret': 1 }; db.poster.forEach(function (p) { if (p.kategori) kats[p.kategori] = 1; }); db.ekstra.forEach(function (e) { if (e.kategori) kats[e.kategori] = 1; });
     $('katList').innerHTML = Object.keys(kats).sort().map(function (k) { return '<option value="' + esc(k) + '">'; }).join('');
   }
 onOpen($('postBody'), 'tr[data-id]', function (tr) { openPost(tr.dataset.id); });
@@ -978,7 +1043,8 @@ function renderPays() {
   var list = payments(from, to);
   if ($('mOverdue').checked) list = overdueUnpaid(from).concat(list);
   var ind = 0, udg = 0, mangler = 0;
-  $('payBody').innerHTML = list.length ? list.map(function (x) {
+  var ekM = ekIn(from, to), ekSum = 0;
+  var rowsH = list.map(function (x) {
     var p = x.post, st, cls = '';
     if (x.dato >= from) { if (x.beloeb > 0) ind += x.beloeb; else udg += x.beloeb; }
     if (x.paid) { st = '<span class="badge ok">Betalt ' + esc(x.paid.betalt.slice(0, 10).split('-').reverse().join('-')) + '</span>'; cls = 'paid'; }
@@ -990,8 +1056,13 @@ function renderPays() {
       (!x.paid && ((p.afvig && p.afvig[x.dato] != null) || (p.fradragAfvig && p.fradragAfvig[x.dato] != null)) ? '<span class="diff">eget beløb (standard ' + kr(signed(p, effAmt(p))) + ')</span>' : '') +
         (!x.paid && fradragFor(p, x.dato) ? '<span class="diff">efter fradrag ' + kr(fradragFor(p, x.dato)) + '</span>' : '') +
       '</td><td>' + st + (x.paid && x.paid.note ? ' <span class="hint">' + esc(x.paid.note) + '</span>' : '') + '</td></tr>';
-  }).join('') : '<tr><td colspan="7" class="empty">Ingen betalinger i ' + monthName(ym) + '</td></tr>';
-  $('mSum').innerHTML = '<b>' + monthName(ym) + ':</b> Indtægter <span class="pos">' + kr(ind) + '</span> · Udgifter <span class="negv">' + kr(udg) + '</span> · Netto <b>' + kr(ind + udg) + '</b> · Ikke afkrydset ' + kr(mangler);
+  }).map(function (h, i) { return { d: list[i].dato, h: h }; }).concat(ekM.map(function (e) {
+    if (e.beloeb > 0) ind += e.beloeb; else udg += e.beloeb; ekSum += e.beloeb;
+    return { d: e.dato, h: '<tr class="ekrow" data-ek="' + esc(e.id) + '"><td class="c"><span class="badge ufb" title="Uden for budget">UFB</span></td><td>' + dk(e.dato) + '</td><td class="nm">' + esc(e.navn) + '</td><td>' + esc(e.kategori) + '</td><td>' + (e.beloeb > 0 ? 'Indtægt' : 'Udgift') + '</td>' +
+      '<td class="n ' + (e.beloeb >= 0 ? 'pos' : 'negv') + '">' + kr(e.beloeb) + '</td><td>' + artBadge(e.art) + (e.note ? ' <span class="hint">' + esc(e.note) + '</span>' : '') + '</td></tr>' };
+  })).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+  $('payBody').innerHTML = rowsH.length ? rowsH.map(function (r) { return r.h; }).join('') : '<tr><td colspan="7" class="empty">Ingen betalinger i ' + monthName(ym) + '</td></tr>';
+  $('mSum').innerHTML = '<b>' + monthName(ym) + ':</b> Indtægter <span class="pos">' + kr(ind) + '</span> · Udgifter <span class="negv">' + kr(udg) + '</span> · Netto <b>' + kr(ind + udg) + '</b> · Ikke afkrydset ' + kr(mangler) + (ekM.length ? ' · Heraf uden for budget <b class="' + pn(ekSum) + '">' + kr(r2(ekSum)) + '</b>' : '');
 }
 /* ---------------- registrér betaling med faktisk beløb ---------------- */
 var payCtx = null;
@@ -1018,6 +1089,7 @@ $('payBody').addEventListener('change', function (ev) {
   if (c.checked) { c.checked = false; openPay(k, dato); return; }   // markeres først når vinduet gemmes
   c.checked = true; undoPay(k, dato);
 });
+onOpen($('payBody'), 'tr[data-ek]', function (tr) { openEk(tr.dataset.ek); });
 onOpen($('payBody'), 'tr[data-key]', function (tr, ev) {
   if (ev.target.classList.contains('chk')) return;
   if (!needDb()) return;
@@ -1061,14 +1133,24 @@ $('fOverdue').addEventListener('change', renderCash);
 /* Alle betalinger i et kalenderår inkl. betalte poster hvor budgetposten senere er slettet */
 function yearPayments(y) {
   var ys = y + '-01-01', ye = y + '-12-31';
-  var list = payments(ys, ye).map(function (x) { return { dato: x.dato, beloeb: x.beloeb, kat: x.post.kategori || '', navn: x.post.navn, pid: x.post.id, paid: !!x.paid }; });
+  var list = payments(ys, ye).map(function (x) { return { dato: x.dato, beloeb: x.beloeb, budget: x.budget, typ: x.post.type, key: x.key, kat: x.post.kategori || '', navn: x.post.navn, pid: x.post.id, paid: !!x.paid }; });
   Object.keys(db.betalinger).forEach(function (k) {
     var id = k.split('|')[0], d = k.split('|')[1] || '', b = db.betalinger[k];
     if (postById(id) || d < ys || d > ye) return;
-    list.push({ dato: d, beloeb: b.beloeb, kat: b.kategori || '', navn: (b.navn || '?') + ' (slettet)', pid: 'x' + id, paid: true });
+    list.push({ dato: d, beloeb: b.beloeb, budget: b.budget != null ? b.budget : b.beloeb, typ: b.beloeb > 0 ? 'indtaegt' : 'udgift', key: k, kat: b.kategori || '', navn: (b.navn || '?') + ' (slettet)', pid: 'x' + id, paid: true });
+  });
+  ekIn(ys, ye).forEach(function (e) {
+    list.push({ dato: e.dato, beloeb: e.beloeb, budget: 0, typ: e.beloeb > 0 ? 'indtaegt' : 'udgift', kat: e.kategori || '', navn: e.navn, pid: 'e' + e.id, paid: true, ek: e });
   });
   return list;
 }
+/* ---------------- uden for budget ---------------- */
+var ART = { ikke: 'Ikke-budgetteret', uforklaret: 'Uforklaret', over: 'Afvigelse budgetpost' };
+function artBadge(a) { return '<span class="badge ' + (a === 'uforklaret' ? 'ufo' : a === 'ikke' ? 'ufb' : 'next') + '">' + ART[a] + '</span>'; }
+function ekById(id) { return db.ekstra.find(function (e) { return e.id === id; }); }
+function ekIn(from, to) { return db.ekstra.filter(function (e) { return e.dato >= from && e.dato <= to; }); }
+/* beløb uden for budget for én betaling: hele beløbet for poster uden for budget, ellers faktisk − budget for betalte poster */
+function ufbAmt(x) { return x.ek ? x.beloeb : x.paid ? r2(x.beloeb - x.budget) : 0; }
 function forecast() {
   var td = today(), y = fYear, ys = y + '-01-01', ye = y + '-12-31', curM = td.slice(0, 7);
   var past = ye < td;
@@ -1087,8 +1169,9 @@ function forecast() {
   var yp = yearPayments(y), mrows = [], running = open;
   for (var i = 0; i < 12; i++) {
     var ym = y + '-' + p2(i + 1), inn = 0, out = 0;
-    yp.forEach(function (x) { if (x.dato.slice(0, 7) === ym) { if (x.beloeb > 0) inn += x.beloeb; else out += x.beloeb; } });
-    var row = { ym: ym, inn: r2(inn), out: r2(out), net: r2(inn + out), past: ym < curM, cur: ym === curM, ult: null, min: null };
+    var ufb = 0;
+    yp.forEach(function (x) { if (x.dato.slice(0, 7) === ym) { if (x.beloeb > 0) inn += x.beloeb; else out += x.beloeb; ufb += ufbAmt(x); } });
+    var row = { ym: ym, ufb: r2(ufb), inn: r2(inn), out: r2(out), net: r2(inn + out), past: ym < curM, cur: ym === curM, ult: null, min: null };
     if (!row.past && !past) {
       var mn = running;
       inYear.forEach(function (x) { if (x.eff.slice(0, 7) === ym) { running = x.after; if (x.after < mn) mn = x.after; } });
@@ -1097,8 +1180,11 @@ function forecast() {
     mrows.push(row);
   }
   var tot = mrows.reduce(function (a, m) { a.inn += m.inn; a.out += m.out; return a; }, { inn: 0, out: 0 });
+  var brk = { ikke: 0, uforklaret: 0, over: 0 };
+  yp.forEach(function (x) { var a = ufbAmt(x); if (a) brk[x.ek ? x.ek.art : 'over'] += a; });
+  Object.keys(brk).forEach(function (k) { brk[k] = r2(brk[k]); });
   return { tx: inYear, pts: pts, min: min, start: cs, end: ye, endBal: past ? null : bal, months: mrows, od: od, past: past,
-    yInn: r2(tot.inn), yOut: r2(tot.out), yNet: r2(tot.inn + tot.out) };
+    yInn: r2(tot.inn), yOut: r2(tot.out), yNet: r2(tot.inn + tot.out), yUfb: r2(brk.ikke + brk.uforklaret + brk.over), brk: brk };
 }
 function renderCash() {
   if ($('tab-cash').hidden) return;
@@ -1116,12 +1202,15 @@ function renderCash() {
   $('cMin').textContent = kr(f.min.b); $('cMin').className = 'v ' + (f.min.b < 0 ? 'negv' : ''); $('cMinDato').textContent = 'den ' + dk(f.min.d) + (f.min.b < 0 ? ' – underskud!' : '');
   var odAll = overdueUnpaid(today()), odSum = odAll.reduce(function (s, x) { return s + x.beloeb; }, 0);
   $('cDue').textContent = kr(odSum); $('cDue').className = 'v ' + (odAll.length ? 'negv' : ''); $('cDueN').textContent = odAll.length + ' betaling(er) ikke afkrydset';
+  $('cUfbK').textContent = 'Uden for budget ' + fYear;
+  $('cUfb').textContent = kr(f.yUfb); $('cUfb').className = 'v ' + pn(f.yUfb);
+  $('cUfbS').innerHTML = 'Ikke-budgetteret ' + kr(f.brk.ikke) + '<br>Uforklaret ' + kr(f.brk.uforklaret) + '<br>Afvigelse budgetposter ' + kr(f.brk.over);
   $('fMonthBody').innerHTML = f.months.map(function (m) {
     var cls = m.ult != null && m.ult < 0 ? 'neg' : m.past ? 'past' : m.cur ? 'cur' : '';
     return '<tr class="' + cls + '"><td>' + monthName(m.ym) + (m.past ? ' <span class="hint">(afsluttet)</span>' : '') + '</td><td class="n pos">' + kr(m.inn) + '</td><td class="n negv">' + kr(m.out) + '</td>' +
-      '<td class="n ' + (m.net >= 0 ? 'pos' : 'negv') + '">' + kr(m.net) + '</td><td class="n">' + (m.ult == null ? '<span class="hint">–</span>' : '<b>' + kr(m.ult) + '</b>') + '</td><td class="n ' + (m.min != null && m.min < 0 ? 'negv' : '') + '">' + (m.min == null ? '<span class="hint">–</span>' : kr(m.min)) + '</td></tr>';
+      '<td class="n ' + (m.net >= 0 ? 'pos' : 'negv') + '">' + kr(m.net) + '</td><td class="n ' + pn(m.ufb) + '">' + (m.ufb ? kr(m.ufb) : '<span class="hint">–</span>') + '</td><td class="n">' + (m.ult == null ? '<span class="hint">–</span>' : '<b>' + kr(m.ult) + '</b>') + '</td><td class="n ' + (m.min != null && m.min < 0 ? 'negv' : '') + '">' + (m.min == null ? '<span class="hint">–</span>' : kr(m.min)) + '</td></tr>';
   }).join('');
-  $('fMonthFoot').innerHTML = '<tr class="total"><td>I alt ' + fYear + '</td><td class="n pos">' + kr(f.yInn) + '</td><td class="n negv">' + kr(f.yOut) + '</td><td class="n ' + (f.yNet >= 0 ? 'pos' : 'negv') + '">' + kr(f.yNet) + '</td><td class="n">' + (f.past ? '–' : kr(f.endBal)) + '</td><td></td></tr>';
+  $('fMonthFoot').innerHTML = '<tr class="total"><td>I alt ' + fYear + '</td><td class="n pos">' + kr(f.yInn) + '</td><td class="n negv">' + kr(f.yOut) + '</td><td class="n ' + (f.yNet >= 0 ? 'pos' : 'negv') + '">' + kr(f.yNet) + '</td><td class="n ' + pn(f.yUfb) + '">' + kr(f.yUfb) + '</td><td class="n">' + (f.past ? '–' : kr(f.endBal)) + '</td><td></td></tr>';
   $('fTxBody').innerHTML = '<tr class="total"><td>' + dk(f.start) + '</td><td>' + (f.start === today() ? 'Indestående nu' : 'Forventet indestående primo ' + fYear) + '</td><td class="n"></td><td class="n">' + kr(f.pts[0].b) + '</td></tr>' +
     (f.tx.length ? f.tx.map(function (x) {
       return '<tr class="' + (x.after < 0 ? 'neg' : '') + '"><td>' + dk(x.eff) + (x.late ? ' <span class="badge due" title="Forfaldt ' + dk(x.dato) + '">forfalden</span>' : '') + '</td><td>' + esc(x.post.navn) + '</td>' +
@@ -1133,6 +1222,9 @@ function renderCash() {
     var b = db.betalinger[k], ym = (b.dato || k.split('|')[1] || '').slice(0, 7); if (!ym) return;
     var r = real[ym] || (real[ym] = { inn: 0, out: 0, n: 0 }); if (b.beloeb > 0) r.inn += b.beloeb; else r.out += b.beloeb; r.n++;
   });
+  db.ekstra.forEach(function (e) {
+    var ym = e.dato.slice(0, 7), r = real[ym] || (real[ym] = { inn: 0, out: 0, n: 0 }); if (e.beloeb > 0) r.inn += e.beloeb; else r.out += e.beloeb; r.n++;
+  });
   var yms = Object.keys(real).sort().reverse().slice(0, 12);
   $('realBody').innerHTML = yms.length ? yms.map(function (ym) {
     var r = real[ym], net = r.inn + r.out;
@@ -1141,6 +1233,7 @@ function renderCash() {
   $('logBody').innerHTML = db.saldoLog.length ? db.saldoLog.slice().reverse().slice(0, 300).map(function (l) {
     return '<tr><td>' + esc(l.t) + '</td><td>' + esc(l.txt) + '</td><td class="n ' + (l.delta >= 0 ? 'pos' : 'negv') + '">' + krS(l.delta) + '</td><td class="n">' + kr(l.saldo) + '</td></tr>';
   }).join('') : '<tr><td colspan="4" class="empty">Ingen ændringer endnu</td></tr>';
+  renderUfb();
   drawChart(f);
 }
 
@@ -1208,18 +1301,154 @@ $('chart').addEventListener('pointerleave', function () { $('tip').style.display
 window.addEventListener('resize', function () { if (!$('tab-cash').hidden) renderCash(); });
 
 /* ---------------- afstemning ---------------- */
+function afDelta() { var n = parseAmt($('aBeloeb').value); return isNaN(n) ? NaN : r2(n - db.saldo); }
+function afUpdate() {
+  var d = afDelta();
+  $('aInfo').innerHTML = 'Indestående i programmet: <b>' + kr(db.saldo) + '</b>' + (isNaN(d) ? '' : '<br>Difference: <b class="' + pn(d) + '">' + krS(d) + '</b>' +
+    (d < 0 ? ' – der er brugt mere, end programmet kender til' : d > 0 ? ' – der står mere på kontoen, end programmet regner med' : ' – ingen difference'));
+  $('aSplitWrap').hidden = isNaN(d) || d === 0;
+  $('aSplit').hidden = !$('aReg').checked;
+  if (isNaN(d) || !d) return;
+  var sum = 0, bad = false;
+  $('aRows').querySelectorAll('input.arB').forEach(function (i) { var t = i.value.trim(); if (!t) return; var x = parseAmt(t); i.classList.toggle('bad', isNaN(x) || x <= 0); if (isNaN(x) || x <= 0) bad = true; else sum += x; });
+  var rest = r2(Math.abs(d) - sum);
+  $('aRest').innerHTML = bad ? '<span class="negv">Ugyldigt beløb i fordelingen</span>' : rest < 0 ? '<span class="negv">Fordelingen er ' + kr(-rest) + ' større end differencen</span>' :
+    'Rest som uforklaret ' + (d < 0 ? 'forbrug' : 'indtægt') + ': <b>' + kr(rest) + '</b>';
+}
+function afAddRow() {
+  var tr = document.createElement('tr');
+  tr.innerHTML = '<td><input class="arN" placeholder="fx Dagligvarer"></td><td><input class="arK" list="katList" placeholder="Kategori"></td><td class="n"><input class="amt arB" inputmode="decimal" placeholder="0,00"></td><td><button type="button" class="arDel" title="Fjern linje">✕</button></td>';
+  $('aRows').appendChild(tr); afUpdate();
+}
+$('aAddRow').addEventListener('click', afAddRow);
+$('aRows').addEventListener('click', function (ev) { var b = ev.target.closest('.arDel'); if (!b) return; b.closest('tr').remove(); afUpdate(); });
+$('aRows').addEventListener('input', afUpdate);
+$('aRows').addEventListener('focusout', function (ev) { var t = ev.target; if (!t.classList.contains('arB') || !t.value.trim()) return; var n = parseAmt(t.value); if (!isNaN(n)) t.value = fmtAmtInput(n); });
+$('aBeloeb').addEventListener('input', afUpdate);
+$('aReg').addEventListener('change', afUpdate);
 $('btnAfstem').addEventListener('click', function () {
   if (!needDb()) return;
-  $('aBeloeb').value = fmtAmtInput(db.saldo); $('aDato').value = today(); $('afstemDlg').showModal(); $('aBeloeb').select();
+  $('aBeloeb').value = fmtAmtInput(db.saldo); $('aDato').value = today();
+  $('aRows').innerHTML = ''; $('aReg').checked = !!db.saldoDato;   // første afstemning er startsaldo – ikke uden for budget
+  afUpdate(); $('afstemDlg').showModal(); $('aBeloeb').select();
 });
 $('btnAfstemCancel').addEventListener('click', function () { $('afstemDlg').close(); });
 $('btnAfstemOk').addEventListener('click', function () {
   var n = parseAmt($('aBeloeb').value);
   if (isNaN(n)) { alert('Indtast indestående som et tal, fx 12.500,00 (brug minus for overtræk).'); return; }
-  var delta = r2(n - db.saldo);
-  db.saldoDato = $('aDato').value || today();
-  saldoChange(delta, 'Afstemt med bank pr. ' + dk(db.saldoDato));
+  var delta = r2(n - db.saldo), dato = $('aDato').value || today(), regs = [];
+  if (delta && $('aReg').checked) {
+    var sg = delta < 0 ? -1 : 1, sum = 0, err = null;
+    $('aRows').querySelectorAll('tr').forEach(function (tr) {
+      var N = tr.querySelector('.arN').value.trim(), K = tr.querySelector('.arK').value.trim(), B = tr.querySelector('.arB').value.trim();
+      if (!N && !K && !B) return;
+      var x = parseAmt(B);
+      if (isNaN(x) || x <= 0) { err = 'Udfyld et beløb større end 0 på alle fordelingslinjer (fx 450,00) – eller fjern linjen.'; return; }
+      sum += x; regs.push({ navn: N || K || 'Fordelt ved bankafstemning', kategori: K, beloeb: r2(sg * x), art: 'ikke' });
+    });
+    if (err) { alert(err); return; }
+    var rest = r2(Math.abs(delta) - sum);
+    if (rest < 0) { alert('Fordelingen (' + kr(sum) + ') er større end differencen (' + kr(Math.abs(delta)) + ').'); return; }
+    if (rest > 0) regs.push({ navn: delta < 0 ? 'Uforklaret forbrug' : 'Uforklaret indtægt', kategori: 'Uforklaret', beloeb: r2(sg * rest), art: 'uforklaret' });
+  }
+  db.saldoDato = dato;
+  saldoChange(delta, 'Afstemt med bank pr. ' + dk(dato) + (regs.length ? ' – registreret som uden for budget' : ''));
+  regs.forEach(function (r) {
+    db.ekstra.push({ id: String(db.naesteEkId++), dato: dato, beloeb: r.beloeb, navn: r.navn, kategori: r.kategori, note: 'Bankafstemning ' + dk(dato), art: r.art, saldoEff: false, oprettet: today() });
+  });
   $('afstemDlg').close(); persist(); renderAll();
+});
+
+/* ---------------- dialog: uden for budget ---------------- */
+var ekEditId = null;
+function openEk(id) {
+  if (!needDb()) return;
+  var e = id ? ekById(id) : null; ekEditId = e ? e.id : null;
+  $('ekTitle').textContent = e ? 'Ret post uden for budget – ' + e.navn : 'Registrér uden for budget';
+  $('ekType').value = e && e.beloeb > 0 ? 'indtaegt' : 'udgift';
+  $('ekArt').value = e ? e.art : 'ikke';
+  $('ekBeloeb').value = e ? fmtAmtInput(Math.abs(e.beloeb)) : '';
+  $('ekDato').value = e ? e.dato : today();
+  $('ekNavn').value = e ? e.navn : ''; $('ekKat').value = e ? e.kategori : ''; $('ekNote').value = e ? e.note : '';
+  $('btnEkDelete').hidden = !e;
+  var afst = !!(e && !e.saldoEff);
+  $('ekInfo').hidden = !afst;
+  $('ekInfo').innerHTML = afst ? 'Registreret ved <b>bankafstemning</b>. Indestående er allerede rettet, så ændring eller sletning her påvirker <b>ikke</b> indestående.' : '';
+  $('ekHint').textContent = afst ? 'Giv gerne posten en tekst og kategori, når du ved, hvad pengene er gået til – og skift Art til "Ikke-budgetteret".' : 'Indestående ændres med beløbet, når du gemmer (udgift trækkes fra, indtægt lægges til).';
+  $('ekDlg').showModal(); if (!e && !matchMedia('(pointer:coarse)').matches) $('ekBeloeb').focus();
+}
+$('btnEkNy1').addEventListener('click', function () { openEk(null); });
+$('btnEkNy2').addEventListener('click', function () { openEk(null); });
+$('btnEkCancel').addEventListener('click', function () { $('ekDlg').close(); });
+$('ekBeloeb').addEventListener('blur', function () { var n = parseAmt(this.value); if (!isNaN(n)) this.value = fmtAmtInput(n); });
+$('btnEkSave').addEventListener('click', function () {
+  var amt = parseAmt($('ekBeloeb').value), navn = v('ekNavn'), dato = $('ekDato').value;
+  if (isNaN(amt) || amt <= 0) { alert('Indtast et beløb større end 0 (fx 1.250,00). Vælg Udgift eller Indtægt i feltet Type.'); return; }
+  if (!navn) { alert('Tekst skal udfyldes.'); return; }
+  if (!dato) { alert('Vælg en dato.'); return; }
+  var s = r2(($('ekType').value === 'indtaegt' ? 1 : -1) * amt), e = ekEditId ? ekById(ekEditId) : null;
+  var vals = { dato: dato, beloeb: s, navn: navn, kategori: v('ekKat'), note: v('ekNote'), art: $('ekArt').value };
+  if (!e) {
+    e = Object.assign({ id: String(db.naesteEkId++), saldoEff: true, oprettet: today() }, vals); db.ekstra.push(e);
+    saldoChange(s, 'Uden for budget: ' + navn + ' (' + dk(dato) + ')');
+  } else {
+    var d = r2(s - e.beloeb);
+    if (e.saldoEff && d) saldoChange(d, 'Uden for budget rettet: ' + navn + ' fra ' + kr(e.beloeb) + ' til ' + kr(s));
+    Object.assign(e, vals);
+  }
+  $('ekDlg').close(); persist(); renderAll();
+});
+$('btnEkDelete').addEventListener('click', function () {
+  var e = ekById(ekEditId); if (!e) return;
+  if (!confirm('Slet "' + e.navn + '" (' + kr(e.beloeb) + ')?' + (e.saldoEff ? '\n\nIndestående rettes tilbage med ' + krS(-e.beloeb) : '\n\nPosten stammer fra en bankafstemning – indestående ændres ikke.'))) return;
+  if (e.saldoEff) saldoChange(-e.beloeb, 'Uden for budget slettet: ' + e.navn + ' (' + dk(e.dato) + ')');
+  db.ekstra.splice(db.ekstra.indexOf(e), 1); $('ekDlg').close(); persist(); renderAll();
+});
+
+/* ---------------- liste: uden for budget (fane Cashflow) ---------------- */
+var uArt = 'alle', uSort = { k: 'dato', dir: 2 };
+$('uArt').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button[data-v]'); if (!b) return; uArt = b.dataset.v;
+  this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); renderUfb();
+});
+$('ufbHead').addEventListener('click', function (ev) {
+  var th = ev.target.closest('th[data-s]'); if (!th) return; var k = th.dataset.s;
+  if (uSort.k !== k) uSort = { k: k, dir: 1 }; else uSort.dir = uSort.dir === 1 ? 2 : 1; renderUfb();
+});
+onOpen($('ufbBody'), 'tr[data-ek]', function (tr) { openEk(tr.dataset.ek); });
+onOpen($('ufbBody'), 'tr[data-key]', function (tr) { if (needDb()) openPay(tr.dataset.key, tr.dataset.dato); });
+function ufbRows(y) {
+  var rows = yearPayments(y).filter(function (x) { return ufbAmt(x) !== 0; }).map(function (x) {
+    return { dato: x.dato, navn: x.navn, kat: x.kat, art: x.ek ? x.ek.art : 'over', budget: x.ek ? null : x.budget, beloeb: x.beloeb, afv: ufbAmt(x), ek: x.ek, key: x.key, note: x.ek ? x.ek.note : '' };
+  });
+  if (uArt !== 'alle') rows = rows.filter(function (r) { return r.art === uArt; });
+  var k = uSort.k, sg = uSort.dir === 1 ? 1 : -1;
+  return rows.sort(function (a, b) {
+    var c = k === 'afv' ? a.afv - b.afv : String(a[k] || '').localeCompare(String(b[k] || ''), 'da');
+    if (!c) c = a.dato < b.dato ? -1 : a.dato > b.dato ? 1 : 0;
+    return sg * c;
+  });
+}
+function renderUfb() {
+  $('uYearH').textContent = fYear;
+  var hd = [['dato', 'Dato', ''], ['navn', 'Tekst', ''], ['kat', 'Kategori', ''], ['art', 'Art', ''], ['', 'Budget', 'n'], ['', 'Faktisk', 'n'], ['afv', 'Uden for budget', 'n']];
+  $('ufbHead').innerHTML = '<tr>' + hd.map(function (h) {
+    var arr = h[0] && uSort.k === h[0] ? '<span class="arr">' + (uSort.dir === 1 ? '▲' : '▼') + '</span>' : '';
+    return '<th class="' + (h[0] ? 'sortable ' : '') + h[2] + '"' + (h[0] ? ' data-s="' + h[0] + '"' : '') + '>' + h[1] + arr + '</th>';
+  }).join('') + '</tr>';
+  var rows = ufbRows(fYear), sum = 0;
+  $('ufbBody').innerHTML = rows.length ? rows.map(function (r) {
+    sum += r.afv;
+    var attr = r.ek ? ' data-ek="' + esc(r.ek.id) + '"' : r.key ? ' data-key="' + esc(r.key) + '" data-dato="' + r.dato + '"' : '';
+    return '<tr' + attr + '><td>' + dk(r.dato) + '</td><td>' + esc(r.navn) + (r.note ? '<div class="hint" style="margin:0">' + esc(r.note) + '</div>' : '') + '</td><td>' + esc(r.kat) + '</td><td>' + artBadge(r.art) + '</td>' +
+      '<td class="n">' + (r.budget == null ? '<span class="hint">–</span>' : kr(r.budget)) + '</td><td class="n">' + kr(r.beloeb) + '</td><td class="n ' + pn(r.afv) + '"><b>' + kr(r.afv) + '</b></td></tr>';
+  }).join('') : '<tr><td colspan="7" class="empty">Ingen poster uden for budget i ' + fYear + '</td></tr>';
+  $('ufbFoot').innerHTML = rows.length ? '<tr class="total"><td colspan="6">I alt (' + rows.length + ' post' + (rows.length === 1 ? '' : 'er') + ')</td><td class="n ' + pn(sum) + '">' + kr(r2(sum)) + '</td></tr>' : '';
+}
+$('btnUfbCsv').addEventListener('click', function () {
+  csv([['Dato', 'Tekst', 'Kategori', 'Art', 'Budget', 'Faktisk', 'Uden for budget', 'Note']].concat(ufbRows(fYear).map(function (r) {
+    return [r.dato, r.navn, r.kat, ART[r.art], r.budget == null ? '' : num(r.budget), num(r.beloeb), num(r.afv), r.note];
+  })), 'Uden_for_budget_' + fYear + '_' + uArt + '.csv');
 });
 
 /* ---------------- eksport ---------------- */
@@ -1248,7 +1477,11 @@ $('impFile').addEventListener('change', function () { var f = this.files && this
 $('postDlg').addEventListener('cancel', function () {});
 
 /* ---------------- fane 3: kategorier ---------------- */
-var kYear = fYear, kTypeV = 'alle', kSort = { k: 'tot', dir: 1 }, kOpen = {};
+var kYear = fYear, kTypeV = 'alle', kSort = { k: 'tot', dir: 1 }, kOpen = {}, kViewV = 'mdr';
+$('kView').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button[data-v]'); if (!b) return; kViewV = b.dataset.v; kSort = { k: 'tot', dir: 1 };
+  this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); renderKat();
+});
 $('kyPrev').addEventListener('click', function () { kYear--; renderKat(); });
 $('kyNext').addEventListener('click', function () { kYear++; renderKat(); });
 $('kPosts').addEventListener('change', function () { kOpen = {}; renderKat(); });
@@ -1265,29 +1498,41 @@ $('katBody').addEventListener('click', function (ev) {
 });
 function isOpen(k) { return kOpen[k] != null ? kOpen[k] : $('kPosts').checked; }
 function katData(y) {
-  var cats = {};
+  var cats = {}, bud = kViewV === 'bud';
+  var z = function () { return [0,0,0,0,0,0,0,0,0,0,0,0]; };
   yearPayments(y).forEach(function (x) {
-    if (kTypeV === 'udgift' && x.beloeb >= 0) return;
-    if (kTypeV === 'indtaegt' && x.beloeb <= 0) return;
-    var kn = x.kat || '(Uden kategori)', m = +x.dato.slice(5, 7) - 1;
-    var c = cats[kn] || (cats[kn] = { navn: kn, m: [0,0,0,0,0,0,0,0,0,0,0,0], tot: 0, posts: {} });
-    var p = c.posts[x.pid] || (c.posts[x.pid] = { navn: x.navn, m: [0,0,0,0,0,0,0,0,0,0,0,0], tot: 0 });
-    c.m[m] += x.beloeb; c.tot += x.beloeb; p.m[m] += x.beloeb; p.tot += x.beloeb;
+    if (bud) {
+      if (kTypeV !== 'alle' && x.typ !== kTypeV) return;
+    } else {
+      if (kTypeV === 'udgift' && x.beloeb >= 0) return;
+      if (kTypeV === 'indtaegt' && x.beloeb <= 0) return;
+    }
+    var kn = x.kat || '(Uden kategori)', m = +x.dato.slice(5, 7) - 1, val = bud ? r2(x.beloeb - x.budget) : x.beloeb;
+    var c = cats[kn] || (cats[kn] = { navn: kn, m: z(), tot: 0, bud: 0, fak: 0, posts: {} });
+    var p = c.posts[x.pid] || (c.posts[x.pid] = { navn: x.navn, ek: !!x.ek, m: z(), tot: 0, bud: 0, fak: 0 });
+    c.m[m] += val; c.tot += val; p.m[m] += val; p.tot += val;
+    c.bud += x.budget; c.fak += x.beloeb; p.bud += x.budget; p.fak += x.beloeb;
   });
   var sgn = kTypeV === 'udgift' ? -1 : 1;
+  var fin = function (o) {
+    o.m = o.m.map(function (v) { return r2(v * sgn) || 0; }); o.tot = r2(o.tot * sgn) || 0; o.bud = r2(o.bud * sgn) || 0; o.fak = r2(o.fak * sgn) || 0;
+    o.pct = o.bud ? o.tot / Math.abs(o.bud) : null; return o;
+  };
   return Object.keys(cats).map(function (k) {
-    var c = cats[k]; c.m = c.m.map(function (v) { return r2(v * sgn); }); c.tot = r2(c.tot * sgn);
-    c.list = Object.keys(c.posts).map(function (id) { var p = c.posts[id]; p.m = p.m.map(function (v) { return r2(v * sgn); }); p.tot = r2(p.tot * sgn); return p; })
+    var c = fin(cats[k]);
+    c.list = Object.keys(c.posts).map(function (id) { return fin(c.posts[id]); })
+      .filter(function (p) { return !bud || p.tot || p.bud || p.fak; })
       .sort(function (a, b) { return Math.abs(b.tot) - Math.abs(a.tot); });
     return c;
   });
 }
+function kVal(o, k) { return k === 'bud' ? o.bud : k === 'fak' ? o.fak : k === 'pct' ? (o.pct || 0) : (k === 'tot' || k === 'avg') ? o.tot : o.m[+k]; }
 function kSortRows(rows) {
   var k = kSort.k, desc = kSort.dir === 1;
   return rows.sort(function (a, b) {
     var c;
     if (k === 'navn') { c = a.navn.localeCompare(b.navn, 'da'); return kSort.dir === 1 ? c : -c; }
-    var x = k === 'tot' || k === 'avg' ? a.tot : a.m[+k], y = k === 'tot' || k === 'avg' ? b.tot : b.m[+k];
+    var x = kVal(a, k), y = kVal(b, k);
     c = Math.abs(x) - Math.abs(y); if (!c) c = -a.navn.localeCompare(b.navn, 'da');
     return desc ? -c : c;
   });
@@ -1297,36 +1542,66 @@ function cell(v, bold) {
   var cls = kTypeV === 'alle' ? (v > 0 ? 'pos' : 'negv') : '';
   return '<td class="n ' + cls + '">' + (bold ? '<b>' + kr(v) + '</b>' : kr(v)) + '</td>';
 }
+/* afvigelse: grøn = bedre end budget, rød = dårligere (for udgifter er plus = overskridelse) */
+function cellA(v, bold) {
+  if (!v) return '<td class="n"><span class="hint">–</span></td>';
+  var good = kTypeV === 'udgift' ? v < 0 : v > 0;
+  return '<td class="n ' + (good ? 'pos' : 'negv') + '">' + (bold ? '<b>' + kr(v) + '</b>' : kr(v)) + '</td>';
+}
+function cellP(p) { return '<td class="n">' + (p == null || !isFinite(p) ? '<span class="hint">–</span>' : pctF(p, true)) + '</td>'; }
 function renderKat() {
   if ($('tab-kat').hidden) return;
   $('kYear').textContent = kYear;
+  var bud = kViewV === 'bud';
+  $('kHint').innerHTML = bud
+    ? 'Budget = budgetteret beløb for alle betalinger i året. Faktisk = betalte med faktisk beløb, ikke-betalte med budget, plus poster uden for budget. Afvigelse = faktisk − budget pr. måned. ' +
+      (kTypeV === 'udgift' ? 'For udgifter betyder plus, at der er brugt mere end budgetteret.' : 'Minus betyder, at det er gået dårligere end budgetteret.') + ' <span class="pos">Grøn</span> = bedre end budget, <span class="negv">rød</span> = dårligere. Klik på en kategori for at se posterne.'
+    : 'Summen af alle betalinger pr. kategori pr. måned og for hele kalenderåret (betalte med faktisk beløb, øvrige med budgetteret beløb; delte udgifter med halvdelen; poster uden for budget medtages). Klik på en kolonneoverskrift for at sortere. Klik på en kategori for at folde budgetposterne ud.';
   var rows = kSortRows(katData(kYear));
-  var hd = [['navn', 'Kategori']].concat(MDR.map(function (m, i) { return [String(i), m.slice(0, 3).replace(/^./, function (c) { return c.toUpperCase(); })]; })).concat([['tot', 'I alt ' + kYear], ['avg', 'Gns./md.']]);
+  var mh = MDR.map(function (m, i) { return [String(i), m.slice(0, 3).replace(/^./, function (c) { return c.toUpperCase(); })]; });
+  var hd = bud ? [['navn', 'Kategori'], ['bud', 'Budget ' + kYear], ['fak', 'Faktisk ' + kYear], ['tot', 'Afvigelse'], ['pct', 'Afv. %']].concat(mh.map(function (h) { return [h[0], 'Afv. ' + h[1].toLowerCase()]; }))
+    : [['navn', 'Kategori']].concat(mh).concat([['tot', 'I alt ' + kYear], ['avg', 'Gns./md.']]);
   $('katHead').innerHTML = '<tr>' + hd.map(function (h, i) {
     var arr = kSort.k === h[0] ? '<span class="arr">' + (h[0] === 'navn' ? (kSort.dir === 1 ? '▲' : '▼') : (kSort.dir === 1 ? '▼' : '▲')) + '</span>' : '';
     return '<th class="sortable ' + (i ? 'n' : 'nm') + '" data-s="' + h[0] + '">' + h[1] + arr + '</th>';
   }).join('') + '</tr>';
-  var tm = [0,0,0,0,0,0,0,0,0,0,0,0], tt = 0;
+  var tm = [0,0,0,0,0,0,0,0,0,0,0,0], tt = 0, tb = 0, tf = 0;
+  var line = function (o, bold) {
+    if (bud) return cell(o.bud, bold) + cell(o.fak, bold) + cellA(o.tot, true) + cellP(o.pct) + o.m.map(function (v) { return cellA(v); }).join('');
+    return o.m.map(function (v) { return cell(v); }).join('') + cell(o.tot, true) + cell(r2(o.tot / 12));
+  };
   $('katBody').innerHTML = rows.length ? rows.map(function (c) {
-    c.m.forEach(function (v, i) { tm[i] += v; }); tt += c.tot;
+    c.m.forEach(function (v, i) { tm[i] += v; }); tt += c.tot; tb += c.bud; tf += c.fak;
     var open = isOpen(c.navn);
-    var h = '<tr class="kat" data-k="' + esc(c.navn) + '"><td class="nm"><b>' + (open ? '▾ ' : '▸ ') + esc(c.navn) + '</b> <span class="hint">(' + c.list.length + ')</span></td>' +
-      c.m.map(function (v) { return cell(v); }).join('') + cell(c.tot, true) + cell(r2(c.tot / 12)) + '</tr>';
+    var h = '<tr class="kat" data-k="' + esc(c.navn) + '"><td class="nm"><b>' + (open ? '▾ ' : '▸ ') + esc(c.navn) + '</b> <span class="hint">(' + c.list.length + ')</span></td>' + line(c, true) + '</tr>';
     if (open) h += c.list.map(function (p) {
-      return '<tr class="sub"><td class="nm">' + esc(p.navn) + '</td>' + p.m.map(function (v) { return cell(v); }).join('') + cell(p.tot) + cell(r2(p.tot / 12)) + '</tr>';
+      return '<tr class="sub"><td class="nm">' + esc(p.navn) + (p.ek ? ' <span class="badge ufb">uden for budget</span>' : '') + '</td>' + line(p, false) + '</tr>';
     }).join('');
     return h;
-  }).join('') : '<tr><td colspan="15" class="empty">Ingen betalinger i ' + kYear + '</td></tr>';
-  var lbl = kTypeV === 'udgift' ? 'Udgifter i alt' : kTypeV === 'indtaegt' ? 'Indtægter i alt' : (tt >= 0 ? 'Overskud' : 'Underskud') + ' (netto)';
-  $('katFoot').innerHTML = rows.length ? '<tr class="total"><td class="nm">' + lbl + '</td>' + tm.map(function (v) { return cell(r2(v), true); }).join('') + cell(r2(tt), true) + cell(r2(tt / 12), true) + '</tr>' : '';
+  }).join('') : '<tr><td colspan="' + (bud ? 17 : 15) + '" class="empty">Ingen betalinger i ' + kYear + '</td></tr>';
+  var lbl = kTypeV === 'udgift' ? 'Udgifter i alt' : kTypeV === 'indtaegt' ? 'Indtægter i alt' : (bud ? 'Netto i alt' : (tt >= 0 ? 'Overskud' : 'Underskud') + ' (netto)');
+  if (!rows.length) { $('katFoot').innerHTML = ''; return; }
+  if (bud) {
+    var T = { bud: r2(tb) || 0, fak: r2(tf) || 0, tot: r2(tt) || 0, pct: tb ? tt / Math.abs(tb) : null, m: tm.map(function (v) { return r2(v) || 0; }) };
+    $('katFoot').innerHTML = '<tr class="total"><td class="nm">' + lbl + '</td>' + cell(T.bud, true) + cell(T.fak, true) + cellA(T.tot, true) + cellP(T.pct) + T.m.map(function (v) { return cellA(v, true); }).join('') + '</tr>';
+  } else $('katFoot').innerHTML = '<tr class="total"><td class="nm">' + lbl + '</td>' + tm.map(function (v) { return cell(r2(v), true); }).join('') + cell(r2(tt), true) + cell(r2(tt / 12), true) + '</tr>';
 }
 $('btnKatCsv').addEventListener('click', function () {
-  var rows = kSortRows(katData(kYear)), out = [['Kategori', 'Budgetpost'].concat(MDR).concat(['I alt ' + kYear])];
-  rows.forEach(function (c) {
-    out.push([c.navn, ''].concat(c.m.map(num)).concat([num(c.tot)]));
-    c.list.forEach(function (p) { out.push([c.navn, p.navn].concat(p.m.map(num)).concat([num(p.tot)])); });
-  });
-  csv(out, 'Budget_kategorier_' + kYear + '_' + kTypeV + '.csv');
+  var rows = kSortRows(katData(kYear)), bud = kViewV === 'bud', out;
+  if (bud) {
+    out = [['Kategori', 'Budgetpost', 'Budget ' + kYear, 'Faktisk ' + kYear, 'Afvigelse ' + kYear].concat(MDR.map(function (m) { return 'Afvigelse ' + m; }))];
+    rows.forEach(function (c) {
+      out.push([c.navn, '', num(c.bud), num(c.fak), num(c.tot)].concat(c.m.map(num)));
+      c.list.forEach(function (p) { out.push([c.navn, p.navn + (p.ek ? ' (uden for budget)' : ''), num(p.bud), num(p.fak), num(p.tot)].concat(p.m.map(num))); });
+    });
+  } else {
+    out = [['Kategori', 'Budgetpost'].concat(MDR).concat(['I alt ' + kYear])];
+    rows.forEach(function (c) {
+      out.push([c.navn, ''].concat(c.m.map(num)).concat([num(c.tot)]));
+      c.list.forEach(function (p) { out.push([c.navn, p.navn].concat(p.m.map(num)).concat([num(p.tot)])); });
+    });
+  }
+  csv(out, 'Budget_kategorier_' + kYear + '_' + kTypeV + (bud ? '_budget_vs_faktisk' : '') + '.csv');
 });
 /* ---------------- fane 4: investeringer ---------------- */
 var INV_TYPES = ['Aktiedepot', 'Aktiesparekonto', 'Ratepension', 'Aldersopsparing', 'Livrente', 'Investeringsforening', 'Opsparingskonto', 'Kryptovaluta', 'Andet'];
@@ -1729,8 +2004,8 @@ function start() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
   loadLocal().then(function () {
     setStatus(); renderAll();
-    if (!hasData(db)) banner('Velkommen! Har du allerede data, så klik <b>Hent fra fil</b> og vælg din nyeste databasefil. Ellers start med <b>Afstem med bank…</b> på fanen Cashflow.');
-    else if (meta.dirty) banner('Husk at klikke <b>Gem til fil</b>, når du er færdig – så kan dine andre enheder hente ændringerne.');
+    if (!hasData(db)) banner('Velkommen! Har du allerede data, så klik <b>Hent fra fil</b> og vælg din <b>Budget_database.json</b> på din private OneDrive. Ellers start med <b>Afstem med bank…</b> på fanen Cashflow.');
+    else if (meta.dirty) banner('Husk at klikke <b>Gem til fil</b>, når du er færdig – så kan dine andre enheder hente ændringerne fra OneDrive.');
     if (!window.showOpenFilePicker || matchMedia('(pointer:coarse)').matches) return;
     $('btnConnect').hidden = false;
     return idbGet('dbHandle').then(function (h) {
@@ -1738,6 +2013,7 @@ function start() {
       return h.queryPermission({ mode: 'readwrite' }).then(function (p) { if (p === 'granted') return syncWithFile(false).then(function () { $('btnConnect').hidden = true; }); });
     });
   }).catch(function (e) { setStatus('Kunne ikke indlæse data'); banner('Kunne ikke indlæse dataene i browseren: ' + esc(e.message || e), true); });
+  /* når vinduet får fokus igen: hent nyere data fra den forbundne fil (fx ændret fra telefonen via OneDrive) */
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || !fileOk || pending > 0 || anyDialogOpen()) return;
     readFileDb().then(function (fd) {
